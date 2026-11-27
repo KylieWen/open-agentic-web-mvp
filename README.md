@@ -26,7 +26,7 @@ npm run check
 
 ## Demo video
 
-`media/agentic-web-demo.mp4` is a 31-second local capture of discovery, consent, cross-site composition, write confirmation, and results.
+`media/agentic-web-demo.mp4` is a 31-second local capture of discovery, consent, cross-site composition, write confirmation, and results. For the challenge submission, use the entrant narration script in `media/open-agentic-web-video-script.md` and the ready-to-paste project text in `SUBMISSION.md`.
 
 ## Scope and honesty
 
