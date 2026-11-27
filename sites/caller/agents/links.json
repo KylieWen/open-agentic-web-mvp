@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "networks": {
+    "trip_concierge": {
+      "city_guide": "http://127.0.0.1:4318/agents/city_guide"
+    }
+  }
+}

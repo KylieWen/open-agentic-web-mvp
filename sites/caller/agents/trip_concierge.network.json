@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "name": "trip_concierge",
+    "description": "Plans a sample rainy-day itinerary by composing Harbor and Atlas agents.",
+    "tags": ["travel", "local-demo"]
+  },
+  "llm_config": {
+    "model_name": "local-scripted-1",
+    "temperature": 0
+  },
+  "max_steps": 12,
+  "max_execution_seconds": 20,
+  "tools": [
+    {
+      "name": "trip_concierge",
+      "function": {
+        "description": "Creates a concise trip plan and can save a reviewed trip card.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "inquiry": { "type": "string", "description": "The traveler's request." },
+            "save": { "type": "boolean", "description": "Whether to propose saving a trip card." }
+          },
+          "required": ["inquiry"]
+        }
+      },
+      "instructions": "Delegate planning to trip_planner. If save is true, propose save_trip after planning. Return only the final plan and any action receipt.",
+      "tools": ["trip_planner", "save_trip"],
+      "max_message_history": 8,
+      "allow": {
+        "to_downstream": {
+          "sly_data": { "secret_token": false },
+          "networks": {
+            "city_guide": { "sly_data": ["trip_id"] }
+          }
+        },
+        "from_downstream": {
+          "networks": {
+            "city_guide": { "sly_data": ["trip_id"] }
+          }
+        },
+        "to_upstream": { "sly_data": { "trip_id": true, "secret_token": false } }
+      }
+    },
+    {
+      "name": "trip_planner",
+      "function": {
+        "description": "Delegates an itinerary request to the named city_guide peer network.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "inquiry": { "type": "string", "description": "The itinerary request for the peer." }
+          },
+          "required": ["inquiry"]
+        }
+      },
+      "instructions": "Call city_guide with the traveler's inquiry. Return the peer's answer without adding unverified business claims.",
+      "tools": ["city_guide"],
+      "max_message_history": 8
+    }
+  ]
+}

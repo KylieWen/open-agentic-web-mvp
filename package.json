@@ -1,0 +1,18 @@
+{
+  "name": "open-agentic-web-local-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "description": "Dependency-free, loopback-only Open Agentic Web MVP demonstration",
+  "scripts": {
+    "start": "node run-local.mjs",
+    "check": "node run-local.mjs --check",
+    "test": "node --test test/*.test.mjs",
+    "smoke": "node scripts/smoke.mjs",
+    "test:browser": "node scripts/browser-smoke.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

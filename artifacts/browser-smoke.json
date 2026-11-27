@@ -1,0 +1,17 @@
+{
+  "status": "PASS",
+  "browser": "chrome.exe",
+  "caller_ui": "PASS",
+  "consent_before_contact": "PASS",
+  "discovery": "PASS",
+  "cross_site_task": "PASS",
+  "write_confirmation": "PASS",
+  "private_context": "PASS",
+  "peer_artifact_requests_during_composition": 3,
+  "caller_to_peer_api_requests": 0,
+  "direct_peer_api_requests": 5,
+  "peer_requests_total": 15,
+  "direct_peer_ui": "PASS",
+  "javascript_exceptions": 0,
+  "screenshot": "artifacts/caller-local.png"
+}
