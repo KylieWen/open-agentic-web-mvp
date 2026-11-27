@@ -1,6 +1,6 @@
-# Local MVP conformance and gap report
+# Conformance and gap report
 
-Status: **tested local subset only; not registered, submitted, publicly deployed, or certified conforming.**
+Status: **public static dual-origin demo deployed and browser-verified; not registered, submitted, or certified conforming.**
 
 ## Sources read
 
@@ -54,6 +54,7 @@ The required destination-scoped behavior is implemented using `allow.to_downstre
 - Browser smoke: **PASS** in `chrome.exe`; caller UI, consent-before-contact, discovery, cross-site task, write confirmation, privacy, and direct peer UI all passed; **0 JavaScript exceptions**. During composition the peer received 3 artifact requests and 0 API requests. The later direct Atlas run made 5 same-origin API requests, as expected.
 - Static browser smoke: **PASS** in `chrome.exe`; consent-before-contact, discovery, named-link resolution, cross-site composition, write confirmation, local storage receipt, private-context filtering, and direct peer UI all passed; **0 JavaScript exceptions**, **0 caller API requests**, **0 peer API requests**. Screenshot: `artifacts/caller-static.png`; machine-readable summary: `artifacts/static-browser-smoke.json`.
 - Loopback screenshots: `artifacts/caller-local.png`; machine-readable browser summary: `artifacts/browser-smoke.json`.
+- Public HTTPS browser smoke: **PASS** in `chrome.exe`; Harbor at `https://kyliewen.github.io/open-agentic-web-mvp/` discovered Atlas artifacts at `https://cdn.jsdelivr.net/gh/KylieWen/open-agentic-web-peer@f1dacd5759f6786623f2c640ccadf2ae40334561/`. Consent, named-link resolution, composition, write confirmation, local receipt, privacy filtering, and direct Atlas UI at `https://kyliewen.github.io/open-agentic-web-peer/` all passed; **0 JavaScript exceptions**, **0 caller API requests**, **0 peer API requests**. The same `artifacts/caller-static.png` and `artifacts/static-browser-smoke.json` now contain this public-run evidence.
 
 ## Deliberate gaps / non-claims
 
@@ -63,16 +64,15 @@ The required destination-scoped behavior is implemented using `allow.to_downstre
 4. **Redirects are blocked**, not followed with redirect-destination re-consent. Static deployments should avoid redirects; this is narrower than the specification's normal-fetch redirect behavior.
 5. **No coded tools, `.well-known` discovery, A2A, model-capability negotiation, multi-network same-site resolution, durable/background execution, or production operations.** These are not claimed.
 6. **Structured outputs are returned but no output schema is declared.** The catalog is synthetic local sample data, not live or verified venue information.
-7. **No public HTTPS deployment yet.** Static dual-origin bundles are built and tested locally, but production origins, historical-spec reconciliation, and judge-run public accessibility remain undone.
+7. **No certification claim.** The public static deployment is live and tested, but historical-spec reconciliation, organizer conformance review, and final eligibility remain undone.
 
-## Remaining public-deployment / video / terms steps
+## Remaining video / terms / submission steps
 
-Nothing in this list was performed.
+Public deployment and public browser verification are complete. The following submission-stage steps remain.
 
 1. Confirm entrant eligibility, conflicts, original ownership, English materials, and that the project received no disallowed Sponsor/Administrator support. Reconcile the implementation against the specification revision frozen on 11 November 2026.
-2. Deploy Harbor and Atlas to **two publicly reachable HTTPS origins** using `scripts/build-static.mjs` with the real `PUBLIC_PEER_ORIGIN` and optional `PUBLIC_PEER_BASE_PATH`; retain CORS on public artifacts and test the public browser flow. Keep judging access free and unrestricted through the Judging Period ending **18 January 2027, 5:00 pm Pacific**.
-3. Retake one or more screenshots of the public deployment; `artifacts/caller-local.png` is only local evidence.
-4. Record an English demonstration video **under two minutes** showing the running browser and the entrant explaining the project. Do not include third-party trademarks, copyrighted music, or other material without permission. Upload it as publicly visible on YouTube and provide its link; no upload was made here.
-5. Register on Devpost, review and accept the Official Rules as part of submission, complete all required fields (public site URL, text description, video link, screenshots, and testing instructions), and submit by **11 January 2027, 8:00 am Pacific**. Registration, terms acceptance, and submission remain outstanding.
+2. Record an English demonstration video **under two minutes** showing the public browser flow and the entrant explaining the project. Do not include third-party trademarks, copyrighted music, or other material without permission. Upload it as publicly visible on YouTube and provide its link; no upload was made here.
+3. Register on Devpost, review and accept the Official Rules as part of submission, complete all required fields (public site URL, text description, video link, screenshots, and testing instructions), and submit by **11 January 2027, 8:00 am Pacific**. Registration, terms acceptance, and submission remain outstanding.
+4. Keep judging access free and unrestricted through the Judging Period ending **18 January 2027, 5:00 pm Pacific**.
 
 Only the challenge organizers can determine Stage One conformance and eligibility.

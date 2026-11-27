@@ -19,6 +19,18 @@ const browserCandidates = [
 const browserPath = browserCandidates.find((candidate) => existsSync(candidate));
 if (!browserPath) throw new Error("No local Chrome or Edge executable was found.");
 
+const publicCallerUrl = process.env.PUBLIC_CALLER_URL;
+const publicPeerBaseUrl = process.env.PUBLIC_PEER_BASE_URL;
+const publicPeerUiUrl = process.env.PUBLIC_PEER_UI_URL;
+const publicMode = Boolean(publicCallerUrl || publicPeerBaseUrl);
+if (publicMode) {
+  if (!publicCallerUrl || !publicPeerBaseUrl) throw new Error("PUBLIC_CALLER_URL and PUBLIC_PEER_BASE_URL must be provided together.");
+  for (const value of [publicCallerUrl, publicPeerBaseUrl, publicPeerUiUrl].filter(Boolean)) {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) throw new Error("Public smoke URLs must be HTTPS URLs without credentials, query, or fragment.");
+  }
+}
+
 const contentTypes = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
@@ -99,12 +111,32 @@ let browser;
 let profile;
 let socket;
 try {
-  await buildStaticBundles({
-    outputRoot: temporaryRoot,
-    peerOrigin: `http://127.0.0.1:${peerPort}`
-  });
-  peer = await createStaticServer(path.join(temporaryRoot, "peer"), peerPort);
-  caller = await createStaticServer(path.join(temporaryRoot, "caller"), 0);
+  if (publicMode) {
+    caller = { origin: new URL(publicCallerUrl).origin, url: publicCallerUrl.replace(/\/+$/, "") + "/" };
+    peer = {
+      origin: new URL(publicPeerBaseUrl).origin,
+      url: publicPeerBaseUrl.replace(/\/+$/, "") + "/",
+      uiUrl: publicPeerUiUrl || `${publicPeerBaseUrl.replace(/\/+$/, "")}/index.html`
+    };
+  } else {
+    await buildStaticBundles({
+      outputRoot: temporaryRoot,
+      peerOrigin: `http://127.0.0.1:${peerPort}`
+    });
+    peer = await createStaticServer(path.join(temporaryRoot, "peer"), peerPort);
+    caller = await createStaticServer(path.join(temporaryRoot, "caller"), 0);
+    caller.url = `${caller.origin}/`;
+    peer.url = `${peer.origin}/`;
+    peer.uiUrl = peer.url;
+  }
+  const callerBase = caller.url;
+  const peerBase = peer.url;
+  const requestsTo = (base) => networkRequests
+    .filter((request) => request.url.startsWith(base))
+    .map((request) => {
+      const relative = request.url.slice(base.length).split("?")[0];
+      return { ...request, path: relative.startsWith("/") ? relative : `/${relative}` };
+    });
   profile = await mkdtemp(path.join(os.tmpdir(), "agentic-web-static-profile-"));
   browser = spawn(browserPath, [
     "--headless=new",
@@ -125,7 +157,7 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   const [devtoolsPort] = (await readFile(portFile, "utf8")).trim().split(/\r?\n/);
-  const target = await fetch(`http://127.0.0.1:${devtoolsPort}/json/new?${encodeURIComponent(`${caller.origin}/`)}`, { method: "PUT" }).then((response) => response.json());
+  const target = await fetch(`http://127.0.0.1:${devtoolsPort}/json/new?${encodeURIComponent(caller.url)}`, { method: "PUT" }).then((response) => response.json());
   socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve, reject) => {
     socket.addEventListener("open", resolve, { once: true });
@@ -136,6 +168,7 @@ try {
   const pending = new Map();
   const exceptions = [];
   const networkFailures = [];
+  const networkRequests = [];
   const logEntries = [];
   socket.addEventListener("message", (event) => {
     const message = JSON.parse(event.data);
@@ -146,6 +179,14 @@ try {
     }
     if (message.method === "Runtime.exceptionThrown") exceptions.push(message.params.exceptionDetails.text);
     if (message.method === "Network.loadingFailed") networkFailures.push(message.params);
+    if (message.method === "Network.requestWillBeSent") {
+      const request = message.params.request;
+      networkRequests.push({
+        url: request.url,
+        method: request.method,
+        has_authorization: Boolean(request.headers?.Authorization || request.headers?.authorization)
+      });
+    }
     if (message.method === "Log.entryAdded") logEntries.push(message.params.entry);
   });
   const send = (method, params = {}) => new Promise((resolve, reject) => {
@@ -175,15 +216,15 @@ try {
   await send("Log.enable");
   await waitFor(`document.readyState === 'complete' && window.__agenticWeb && !document.getElementById('run-button').disabled`, "static Harbor UI initialization");
   assert.match(await evaluate(`document.getElementById('local-network').innerText`), /trip_concierge/);
-  assert.equal(peer.requests.length, 0, "Static peer must not be contacted before approval.");
+  assert.equal(requestsTo(peerBase).length, 0, "Static peer must not be contacted before approval.");
 
   await click("discover-button");
   await waitFor(`document.getElementById('consent-dialog').open`, "static discovery consent");
-  assert.match(await evaluate(`document.getElementById('consent-origin').textContent`), /127\.0\.0\.1:4320/);
-  assert.equal(peer.requests.length, 0, "Static peer was contacted before consent.");
+  assert.ok((await evaluate(`document.getElementById('consent-origin').textContent`)).includes(peer.origin));
+  assert.equal(requestsTo(peerBase).length, 0, "Static peer was contacted before consent.");
   await evaluate(`document.getElementById('remember-consent').checked = true; document.getElementById('approve-consent').click()`);
   await waitFor(`window.__agenticWeb.getState().peer?.name === 'city_guide'`, "static peer discovery");
-  const discoveryRequests = peer.requests.filter((request) => request.path.startsWith("/agents/"));
+  const discoveryRequests = requestsTo(peerBase).filter((request) => request.path.startsWith("/agents/"));
   assert.equal(discoveryRequests.length, 3);
   assert.ok(discoveryRequests.every((request) => request.method === "GET" && !request.has_authorization));
 
@@ -201,15 +242,15 @@ try {
   const storedTrips = await evaluate(`JSON.parse(localStorage.getItem('open-agentic-web:static-trips:v1') || '{}')`);
   assert.equal(Object.keys(storedTrips).length, 1);
   assert.equal(Object.values(storedTrips)[0].receipt.status, "stored-locally");
-  assert.ok(caller.requests.some((request) => request.path === "/catalog.json"));
-  assert.ok(caller.requests.every((request) => !request.path.startsWith("/api/")));
-  assert.ok(peer.requests.every((request) => request.method === "GET" && request.path.startsWith("/agents/") && !request.has_authorization));
+  assert.ok(requestsTo(callerBase).some((request) => request.path === "/catalog.json"));
+  assert.ok(requestsTo(callerBase).every((request) => !request.path.startsWith("/api/")));
+  assert.ok(requestsTo(peerBase).every((request) => request.method === "GET" && request.path.startsWith("/agents/") && !request.has_authorization));
 
   const screenshot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
   await mkdir(path.join(root, "artifacts"), { recursive: true });
   await writeFile(path.join(root, "artifacts", "caller-static.png"), Buffer.from(screenshot.data, "base64"));
 
-  await send("Page.navigate", { url: caller.origin });
+  await send("Page.navigate", { url: caller.url });
   await waitFor(`document.readyState === 'complete' && window.__agenticWeb && !document.getElementById('run-button').disabled`, "static named-link UI initialization");
   await click("run-button");
   for (let index = 0; index < 3; index += 1) {
@@ -220,7 +261,7 @@ try {
   await waitFor(`window.__agenticWeb.getState().result !== null`, "named-link composed result");
   assert.match(await evaluate(`window.__agenticWeb.getState().result.text`), /MoPOP/);
 
-  await send("Page.navigate", { url: peer.origin });
+  await send("Page.navigate", { url: peer.uiUrl });
   await waitFor(`document.readyState === 'complete' && window.__agenticWeb && !document.getElementById('run-button').disabled`, "static Atlas UI initialization");
   await click("run-button");
   await waitFor(`window.__agenticWeb.getState().result !== null`, "static direct peer result");
@@ -231,8 +272,12 @@ try {
   const summary = {
     status: "PASS",
     browser: path.basename(browserPath),
+    mode: publicMode ? "public-https" : "local-static",
     caller_origin: caller.origin,
+    caller_url: caller.url,
     peer_origin: peer.origin,
+    peer_url: peer.url,
+    peer_ui_url: peer.uiUrl,
     static_router: "PASS",
     consent_before_contact: "PASS",
     discovery: "PASS",
@@ -242,9 +287,9 @@ try {
     local_storage_receipt: "PASS",
     private_context: "PASS",
     direct_peer_ui: "PASS",
-    peer_artifact_requests: peer.requests.filter((request) => request.path.startsWith("/agents/")).length,
-    peer_api_requests: peer.requests.filter((request) => request.path.startsWith("/api/")).length,
-    caller_api_requests: caller.requests.filter((request) => request.path.startsWith("/api/")).length,
+    peer_artifact_requests: requestsTo(peerBase).filter((request) => request.path.startsWith("/agents/")).length,
+    peer_api_requests: requestsTo(peerBase).filter((request) => request.path.startsWith("/api/")).length,
+    caller_api_requests: requestsTo(callerBase).filter((request) => request.path.startsWith("/api/")).length,
     javascript_exceptions: exceptions.length,
     screenshot: "artifacts/caller-static.png"
   };
@@ -260,7 +305,7 @@ try {
     });
   }
   if (profile) await rm(profile, { recursive: true, force: true });
-  if (caller) await caller.close();
-  if (peer) await peer.close();
+  if (caller?.close) await caller.close();
+  if (peer?.close) await peer.close();
   await rm(temporaryRoot, { recursive: true, force: true });
 }
