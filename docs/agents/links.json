@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "networks": {
+    "trip_concierge": {
+      "city_guide": "https://cdn.jsdelivr.net/gh/KylieWen/open-agentic-web-peer@f1dacd5759f6786623f2c640ccadf2ae40334561/agents/city_guide"
+    }
+  }
+}

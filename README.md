@@ -14,7 +14,7 @@ npm start
 npm run check
 ```
 
-`npm run check` runs 56 automated tests, a fixed-port two-site HTTP smoke test, and a real headless-browser UI test. It does not deploy or contact challenge services.
+`npm run check` runs 60 automated tests, a fixed-port two-site HTTP smoke test, and a real headless-browser UI test. `npm run test:static-browser` separately verifies the static dual-origin bundles in Chrome, including consent, named-link resolution, local storage writes, and private-context filtering. Neither command deploys or contacts challenge services.
 
 ## Demo video
 

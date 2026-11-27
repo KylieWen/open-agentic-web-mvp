@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Static Harbor Trip Desk demonstrating Open Agentic Web discovery and cross-site composition.">
+  <title>Harbor Trip Desk · Open Agentic Web local MVP</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./ui.js"></script>
+</head>
+<body data-site="caller">
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Harbor home"><span class="brand-mark">H</span><span>Harbor<small>Trip desk</small></span></a>
+    <div class="local-badge"><span class="pulse"></span> GitHub Pages · static demo · no paid inference</div>
+  </header>
+  <main>
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Open Agentic Web · local MVP</p>
+        <h1>One trip.<br><span>Two agent sites.</span></h1>
+        <p class="lede">Discover Atlas, approve each contact, then run its portable graph inside Harbor’s browser runtime.</p>
+      </div>
+      <div class="hero-note">
+        <span class="note-number">01</span>
+        <p>The peer publishes data.<br>The caller keeps the router.<br>The user keeps control.</p>
+      </div>
+    </section>
+
+    <section class="workspace" aria-label="Agent discovery and task console">
+      <div class="column">
+        <article class="card network-card">
+          <div class="card-heading"><span class="step">01</span><div><p class="kicker">Caller network</p><h2>Published by Harbor</h2></div></div>
+          <div id="local-network" class="loading">Reading local manifest…</div>
+        </article>
+
+        <article class="card discovery-card">
+          <div class="card-heading"><span class="step">02</span><div><p class="kicker">Direct discovery</p><h2>Find a peer network</h2></div></div>
+          <form id="discover-form">
+            <label for="peer-url">Peer network URL</label>
+            <div class="input-row"><input id="peer-url" name="peer-url" value="https://cdn.jsdelivr.net/gh/KylieWen/open-agentic-web-peer@f1dacd5759f6786623f2c640ccadf2ae40334561/agents/city_guide" required><button id="discover-button" class="button secondary" type="submit">Discover</button></div>
+          </form>
+          <p class="hint">The final path component is the exact network name. Approval is requested before each third-party artifact request unless you explicitly remember this origin for the session.</p>
+          <div id="discovery-status" role="status" aria-live="polite"></div>
+          <div id="peer-card" class="peer-card" hidden></div>
+        </article>
+
+        <article class="card privacy-card">
+          <p class="kicker">Privacy boundary</p>
+          <h2>Private stays private.</h2>
+          <dl><div><dt>Caller router</dt><dd id="router-label">local-scripted-1</dd></div><div><dt>Peer allowance</dt><dd><code>trip_id</code> only</dd></div><div><dt>Sent to peer</dt><dd><code>secret_token</code> never</dd></div></dl>
+        </article>
+      </div>
+
+      <div class="column console-column">
+        <article class="card task-card">
+          <div class="card-heading"><span class="step">03</span><div><p class="kicker">Cross-site task</p><h2>Build a rainy-day plan</h2></div></div>
+          <form id="run-form">
+            <label for="inquiry">Traveler request</label>
+            <textarea id="inquiry" rows="4" required>Plan a rainy-day afternoon in Seattle with indoor stops. Use the local sample catalog and do not claim live availability.</textarea>
+            <label class="check"><input id="save-trip" type="checkbox"> Propose saving a trip card <span>· asks again before the write</span></label>
+            <button id="run-button" class="button primary" type="submit" disabled>Run composed network <span aria-hidden="true">→</span></button>
+          </form>
+          <p id="run-status" class="run-status" role="status" aria-live="polite">Waiting for local network validation.</p>
+        </article>
+
+        <article class="card result-card">
+          <div class="card-heading compact"><p class="kicker">Result</p><h2>Returned through Harbor</h2></div>
+          <div id="result" class="empty-state">No task has run yet.</div>
+        </article>
+
+        <article class="card trace-card">
+          <div class="card-heading compact"><p class="kicker">Observable execution</p><h2>Runtime trace</h2></div>
+          <ol id="trace" class="trace"><li class="empty-state">Events will appear here.</li></ol>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer>Static public artifacts · deterministic client router · browser-local writes · no registration, credentials, or paid inference.</footer>
+
+  <dialog id="consent-dialog" aria-labelledby="consent-title">
+    <form method="dialog" class="dialog-body">
+      <p class="kicker">Third-party contact</p><h2 id="consent-title">Approve this request?</h2>
+      <p id="consent-purpose"></p>
+      <div class="destination"><span>Destination origin</span><code id="consent-origin"></code><span id="consent-method"></span></div>
+      <p class="dialog-url" id="consent-url"></p>
+      <label class="check"><input id="remember-consent" type="checkbox"> Remember this origin for this runtime session</label>
+      <div class="dialog-actions"><button value="cancel" class="button secondary">Deny</button><button id="approve-consent" value="approve" class="button primary">Approve contact</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="write-dialog" aria-labelledby="write-title">
+    <form method="dialog" class="dialog-body">
+      <p class="kicker">User-owned write</p><h2 id="write-title">Confirm local action</h2>
+      <p id="write-description"></p>
+      <pre id="write-arguments"></pre>
+      <p class="hint">The action, origin, arguments, and request identifier are bound to this proposal. Harbor will not retry an unknown write outcome.</p>
+      <div class="dialog-actions"><button value="cancel" class="button secondary">Cancel</button><button id="approve-write" value="approve" class="button primary">Confirm write</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

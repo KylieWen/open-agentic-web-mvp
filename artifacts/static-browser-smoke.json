@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "browser": "chrome.exe",
+  "caller_origin": "http://127.0.0.1:64225",
+  "peer_origin": "http://127.0.0.1:4320",
+  "static_router": "PASS",
+  "consent_before_contact": "PASS",
+  "discovery": "PASS",
+  "named_link_resolution": "PASS",
+  "cross_site_composition": "PASS",
+  "write_confirmation": "PASS",
+  "local_storage_receipt": "PASS",
+  "private_context": "PASS",
+  "direct_peer_ui": "PASS",
+  "peer_artifact_requests": 9,
+  "peer_api_requests": 0,
+  "caller_api_requests": 0,
+  "javascript_exceptions": 0,
+  "screenshot": "artifacts/caller-static.png"
+}

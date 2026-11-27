@@ -17,8 +17,10 @@ function showError(message) {
 }
 
 async function fetchSameOrigin(path) {
-  const response = await fetch(path, { credentials: "omit", headers: { Accept: "application/json" } });
-  if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}.`);
+  const url = new URL(path, document.baseURI);
+  const response = await fetch(url, { credentials: "omit", redirect: "error", headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error(`${url.pathname} returned HTTP ${response.status}.`);
+  if (response.url && new URL(response.url).origin !== location.origin) throw new Error("Same-origin artifact redirect changed origin and was blocked.");
   return response.json();
 }
 
@@ -57,18 +59,22 @@ async function actionRequest(path, args, { requestId, signal }) {
   return payload;
 }
 
-function registerActions(runtime) {
+function registerActions(runtime, staticActions = null) {
   runtime.registerAction("city_catalog", {
     description: "Read the caller origin's static demonstration catalog.",
     effect: "read",
     parameters: { type: "object", properties: { city: { type: "string" }, interests: { type: "array", items: { type: "string" } } }, required: ["city"] },
-    handler: (args, context) => actionRequest("/api/catalog", args, context)
+    handler: staticActions
+      ? (args, context) => staticActions.city_catalog(args, context)
+      : (args, context) => actionRequest("/api/catalog", args, context)
   });
   runtime.registerAction("save_trip", {
     description: "Store a trip card on the caller origin after explicit confirmation.",
     effect: "write",
     parameters: { type: "object", properties: { title: { type: "string" }, summary: { type: "string" } }, required: ["title", "summary"] },
-    handler: (args, context) => actionRequest("/api/trips", args, context)
+    handler: staticActions
+      ? (args, context) => staticActions.save_trip(args, context)
+      : (args, context) => actionRequest("/api/trips", args, context)
   });
 }
 
@@ -155,19 +161,34 @@ function renderResult(result) {
 
 async function initialize() {
   try {
-    const manifest = await fetchSameOrigin("/agents/agent-manifest.json");
+    const manifestUrl = new URL("./agents/agent-manifest.json", document.baseURI);
+    const manifest = await fetchSameOrigin(manifestUrl.href);
     const entry = manifest.networks[0];
-    const network = await fetchSameOrigin(new URL(entry.hocon, `${location.origin}/agents/agent-manifest.json`).href);
-    const links = await fetchSameOrigin(new URL(manifest.links || "links.json", `${location.origin}/agents/agent-manifest.json`).href);
-    const router = new StreamingOpenAIRouter({
-      baseUrl: manifest.llm_router.base_url,
-      model: manifest.llm_router.model,
-      callerOrigin: location.origin,
-      consent: async (details) => {
-        if (site === "caller") return requestConsent(details);
-        return { approved: true, remember: false };
-      }
-    });
+    const network = await fetchSameOrigin(new URL(entry.hocon, manifestUrl).href);
+    const links = await fetchSameOrigin(new URL(manifest.links || "links.json", manifestUrl).href);
+    let router;
+    let staticActions = null;
+    if (manifest.llm_router.mode === "static") {
+      const [{ StaticScriptedRouter }, { createStaticActions }] = await Promise.all([
+        import("./static-router.js"),
+        import("./static-actions.js")
+      ]);
+      router = new StaticScriptedRouter({ model: manifest.llm_router.model });
+      staticActions = createStaticActions({
+        catalogUrl: new URL("./catalog.json", document.baseURI).href,
+        callerOrigin: location.origin
+      });
+    } else {
+      router = new StreamingOpenAIRouter({
+        baseUrl: manifest.llm_router.base_url,
+        model: manifest.llm_router.model,
+        callerOrigin: location.origin,
+        consent: async (details) => {
+          if (site === "caller") return requestConsent(details);
+          return { approved: true, remember: false };
+        }
+      });
+    }
     const runtime = new AgentRuntime({
       callerOrigin: location.origin,
       router,
@@ -177,8 +198,8 @@ async function initialize() {
       confirmWrite: requestWriteConfirmation,
       logger: (event) => { state.events.push(event); renderTrace(); }
     });
-    registerActions(runtime);
-    runtime.addNetwork({ url: new URL(entry.hocon, location.origin).href, name: entry.name, frontAgent: entry.front_man, network, local: true, links });
+    registerActions(runtime, staticActions);
+    runtime.addNetwork({ url: new URL(entry.hocon, manifestUrl).href, name: entry.name, frontAgent: entry.front_man, network, local: true, links });
     state.runtime = runtime;
     state.localIdentity = `local:${entry.name}`;
     renderNetwork(manifest, entry, network);

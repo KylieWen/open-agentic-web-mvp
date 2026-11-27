@@ -21,7 +21,7 @@ npm start
 npm run check
 ```
 
-`npm run check` runs all automated tests, the fixed-port two-site HTTP smoke test, and a real headless-browser UI test. It does not deploy or contact challenge services.
+`npm run check` runs all automated tests, the fixed-port two-site HTTP smoke test, and a real headless-browser UI test. `npm run test:static-browser` builds temporary static caller/peer bundles and verifies them across two local origins in Chrome. Neither command deploys or contacts challenge services.
 
 ## Implemented and tested subset
 
@@ -39,6 +39,7 @@ npm run check
 | Writes and outcomes | `save_trip` is a registered write action. The runtime shows action, origin, arguments, and request ID; binds reviewed arguments; uses an idempotency key; and never retries an unknown write outcome. | `test/execution.test.mjs`, `test/integration.test.mjs` |
 | Safety and observability | Peer instructions are marked untrusted in model input; no peer code is executed; failures use visible stable codes; traces expose agents, tools, origins, consent, receipts, and budgets without secrets. Restrictive CSP and security headers are served. | `shared/runtime.js`, `shared/server.mjs`, browser test |
 | UI | Harbor provides discovery, consent, a cross-site task, write confirmation, results, privacy status, and a trace. Atlas provides a direct network UI. Both were exercised in Chrome. | `scripts/browser-smoke.mjs`, `artifacts/caller-local.png` |
+| Static deployment | The client-static adapter uses the same deterministic decision logic, a same-origin catalog fetch, and idempotent browser-local trip writes. Temporary dual-origin bundles were exercised in Chrome without any server API request. | `test/static-deployment.test.mjs`, `scripts/static-browser-smoke.mjs`, `artifacts/static-browser-smoke.json` |
 
 ### Private-policy field note
 
@@ -48,10 +49,11 @@ The required destination-scoped behavior is implemented using `allow.to_downstre
 
 `npm run check` exited 0 on 27 November 2026:
 
-- Node automated tests: **56 tests, 56 passed, 0 failed, 0 skipped**, duration **1271.2557 ms**.
+- Node automated tests: **60 tests, 60 passed, 0 failed, 0 skipped**, duration **1258.0622 ms**.
 - Two-site smoke: **PASS**; 4 agent invocations, 4 remote calls, 3 consent decisions, 1 write confirmation, 3 peer artifact GETs, **0 peer API requests**, returned private fields `["trip_id"]`.
 - Browser smoke: **PASS** in `chrome.exe`; caller UI, consent-before-contact, discovery, cross-site task, write confirmation, privacy, and direct peer UI all passed; **0 JavaScript exceptions**. During composition the peer received 3 artifact requests and 0 API requests. The later direct Atlas run made 5 same-origin API requests, as expected.
-- Screenshot: `artifacts/caller-local.png`; machine-readable browser summary: `artifacts/browser-smoke.json`.
+- Static browser smoke: **PASS** in `chrome.exe`; consent-before-contact, discovery, named-link resolution, cross-site composition, write confirmation, local storage receipt, private-context filtering, and direct peer UI all passed; **0 JavaScript exceptions**, **0 caller API requests**, **0 peer API requests**. Screenshot: `artifacts/caller-static.png`; machine-readable summary: `artifacts/static-browser-smoke.json`.
+- Loopback screenshots: `artifacts/caller-local.png`; machine-readable browser summary: `artifacts/browser-smoke.json`.
 
 ## Deliberate gaps / non-claims
 
@@ -61,14 +63,14 @@ The required destination-scoped behavior is implemented using `allow.to_downstre
 4. **Redirects are blocked**, not followed with redirect-destination re-consent. Static deployments should avoid redirects; this is narrower than the specification's normal-fetch redirect behavior.
 5. **No coded tools, `.well-known` discovery, A2A, model-capability negotiation, multi-network same-site resolution, durable/background execution, or production operations.** These are not claimed.
 6. **Structured outputs are returned but no output schema is declared.** The catalog is synthetic local sample data, not live or verified venue information.
-7. **Loopback HTTP only.** Production HTTPS, public origins, historical-spec reconciliation, and judge-run public accessibility remain undone.
+7. **No public HTTPS deployment yet.** Static dual-origin bundles are built and tested locally, but production origins, historical-spec reconciliation, and judge-run public accessibility remain undone.
 
 ## Remaining public-deployment / video / terms steps
 
 Nothing in this list was performed.
 
 1. Confirm entrant eligibility, conflicts, original ownership, English materials, and that the project received no disallowed Sponsor/Administrator support. Reconcile the implementation against the specification revision frozen on 11 November 2026.
-2. Deploy Harbor and Atlas to **two publicly reachable HTTPS origins**. Replace loopback peer URLs in Harbor's manifest policy, `links.json`, and discovery default; retain CORS on public artifacts and test the public browser flow. Keep judging access free and unrestricted through the Judging Period ending **18 January 2027, 5:00 pm Pacific**.
+2. Deploy Harbor and Atlas to **two publicly reachable HTTPS origins** using `scripts/build-static.mjs` with the real `PUBLIC_PEER_ORIGIN` and optional `PUBLIC_PEER_BASE_PATH`; retain CORS on public artifacts and test the public browser flow. Keep judging access free and unrestricted through the Judging Period ending **18 January 2027, 5:00 pm Pacific**.
 3. Retake one or more screenshots of the public deployment; `artifacts/caller-local.png` is only local evidence.
 4. Record an English demonstration video **under two minutes** showing the running browser and the entrant explaining the project. Do not include third-party trademarks, copyrighted music, or other material without permission. Upload it as publicly visible on YouTube and provide its link; no upload was made here.
 5. Register on Devpost, review and accept the Official Rules as part of submission, complete all required fields (public site URL, text description, video link, screenshots, and testing instructions), and submit by **11 January 2027, 8:00 am Pacific**. Registration, terms acceptance, and submission remain outstanding.

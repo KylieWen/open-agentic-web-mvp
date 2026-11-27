@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "site": {
+    "name": "Harbor Trip Desk",
+    "description": "A loopback trip-planning caller site for the local Open Agentic Web MVP."
+  },
+  "llm_router": {
+    "type": "client-static-scripted",
+    "base_url": null,
+    "model": "local-scripted-1",
+    "mode": "static",
+    "notice": "Deterministic local demonstration router; not a general-purpose LLM."
+  },
+  "networks": [
+    {
+      "name": "trip_concierge",
+      "front_man": "trip_concierge",
+      "hocon": "trip_concierge.network.json",
+      "description": "Plans a local sample itinerary and optionally stores a trip card."
+    }
+  ],
+  "links": "links.json",
+  "peer_policy": {
+    "mode": "allowlist",
+    "allowed_origins": [
+      "https://cdn.jsdelivr.net"
+    ],
+    "consent": "per-contact-unless-explicitly-remembered-for-session"
+  },
+  "actions": [
+    {
+      "name": "save_trip",
+      "purpose": "Store a trip card on the Harbor origin.",
+      "effect": "write",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "Short trip title."
+          },
+          "summary": {
+            "type": "string",
+            "description": "Trip summary to store."
+          }
+        },
+        "required": [
+          "title",
+          "summary"
+        ]
+      }
+    },
+    {
+      "name": "city_catalog",
+      "purpose": "Read Harbor's static local demonstration catalog.",
+      "effect": "read",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "city": {
+            "type": "string",
+            "description": "City to look up."
+          },
+          "interests": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Interest labels."
+          }
+        },
+        "required": [
+          "city"
+        ]
+      }
+    }
+  ]
+}

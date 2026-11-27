@@ -4,13 +4,14 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "description": "Dependency-free, loopback-only Open Agentic Web MVP demonstration",
+  "description": "Dependency-free Open Agentic Web demonstration with loopback and static dual-origin adapters",
   "scripts": {
     "start": "node run-local.mjs",
     "check": "node run-local.mjs --check",
     "test": "node --test test/*.test.mjs",
     "smoke": "node scripts/smoke.mjs",
-    "test:browser": "node scripts/browser-smoke.mjs"
+    "test:browser": "node scripts/browser-smoke.mjs",
+    "test:static-browser": "node scripts/static-browser-smoke.mjs"
   },
   "engines": {
     "node": ">=22"
